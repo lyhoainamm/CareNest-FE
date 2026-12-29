@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "CareNest",
+    "slug": "carenest",
+    "scheme": "carenest",
+    "version": "0.1.0",
+    "platforms": ["android", "ios"],
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.carenest.app"
+    },
+    "android": {
+      "package": "com.carenest.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

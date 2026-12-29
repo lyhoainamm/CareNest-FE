@@ -1,0 +1,45 @@
+# Dependencies and local caches
+node_modules/
+.npm/
+.eslintcache
+*.tsbuildinfo
+.metro-health-check*
+
+# Expo and generated native projects
+.expo/
+.expo-shared/
+expo-env.d.ts
+/android/
+/ios/
+dist/
+web-build/
+coverage/
+*.apk
+*.aab
+*.ipa
+*.app
+*.hbc
+
+# Local configuration and signing credentials
+.env
+.env.*
+*.local
+*.jks
+*.keystore
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+*.orig.*
+credentials.json
+google-services.json
+GoogleService-Info.plist
+
+# Logs, editors and OS
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
