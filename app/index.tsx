@@ -1,7 +1,9 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackendStatus } from '@/components/BackendStatus';
+import { supabase } from '@/services/supabase';
 import { colors, typography } from '@/theme';
 
 function HomeEmblem() {
@@ -16,6 +18,19 @@ function HomeEmblem() {
 }
 
 export default function HomeScreen() {
+  const [busy, setBusy] = useState(false);
+  async function logout() {
+    if (!supabase || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    } catch {
+      Alert.alert('Không thể đăng xuất', 'Kiểm tra kết nối và thử lại.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <View style={styles.screen}>
       <View style={[styles.hill, styles.farHill]} />
@@ -30,6 +45,11 @@ export default function HomeScreen() {
             Kết nối yêu thương, chăm sóc mỗi ngày.
           </Text>
           <BackendStatus />
+          <Pressable accessibilityRole="button" onPress={logout} disabled={busy} hitSlop={12}>
+            <Text style={{ color: colors.heading, fontWeight: '600' }}>
+              {busy ? 'Đang đăng xuất…' : 'Đăng xuất'}
+            </Text>
+          </Pressable>
         </ScrollView>
       </SafeAreaView>
     </View>
