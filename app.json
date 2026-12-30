@@ -17,7 +17,23 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép CareNest dùng camera để quét mã QR lời mời gia đình.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép CareNest chọn ảnh mã QR lời mời gia đình.",
+          "cameraPermission": "Cho phép CareNest dùng camera để quét mã QR lời mời gia đình.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }
