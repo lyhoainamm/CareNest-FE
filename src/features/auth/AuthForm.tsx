@@ -8,17 +8,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { supabase } from '@/services/supabase';
 import { colors, typography } from '@/theme';
-import { errorMessage, type Flow, type Mode, parseOtp, recoveryKey, resendOtp, secondsLeft, validate, verifyCode } from './auth';
+import { errorMessage, type Flow, type Mode, nameMetadata, parseOtp, recoveryKey, resendOtp, secondsLeft, validate, verifyCode } from './auth';
 
 const titles = {
   login: 'Đăng nhập',
   signup: 'Tạo tài khoản',
   forgot: 'Quên mật khẩu',
   reset: 'Đặt lại mật khẩu',
+  profile: 'Bổ sung họ tên',
 };
 
-export function AuthForm({ reset = false }: { reset?: boolean }) {
-  const [mode, setMode] = useState<Mode>(reset ? 'reset' : 'login');
+export function AuthForm({ initialMode = 'login' }: { initialMode?: 'login' | 'reset' | 'profile' }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -30,6 +32,7 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
 
   function changeMode(next: Mode) {
     setMode(next);
+    setFullName('');
     setPassword('');
     setConfirm('');
     setError('');
@@ -39,14 +42,17 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
   async function submit() {
     if (busy || !supabase) return;
     Keyboard.dismiss();
-    const invalid = updated ? null : validate(mode, email, password, confirm);
+    const invalid = updated ? null : validate(mode, email, password, confirm, fullName);
     setError(invalid ?? '');
     if (invalid) return;
     setBusy(true);
     try {
       const { auth } = supabase;
       const address = email.trim();
-      if (mode === 'reset') {
+      if (mode === 'profile') {
+        const { error } = await auth.updateUser(nameMetadata(fullName));
+        if (error) throw error;
+      } else if (mode === 'reset') {
         if (!updated) {
           const { error } = await auth.updateUser({ password });
           if (error) throw error;
@@ -63,7 +69,7 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
         SecureStore.setItem(recoveryKey, '0');
         const credentials = { email: address, password };
         const { data, error } = mode === 'signup'
-          ? await auth.signUp(credentials)
+          ? await auth.signUp({ ...credentials, options: nameMetadata(fullName) })
           : await auth.signInWithPassword(credentials);
         if (error) throw error;
         if (mode === 'signup' && !data.session) {
@@ -103,7 +109,19 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
               {mode === 'forgot' && (
                 <Text style={styles.hint}>Nhập email đã đăng ký để nhận mã đặt lại mật khẩu.</Text>
               )}
-              {mode !== 'reset' && (
+              {mode === 'profile' && (
+                <Text style={styles.hint}>Nhập họ tên của bạn để tiếp tục sử dụng CareNest.</Text>
+              )}
+              {(mode === 'signup' || mode === 'profile') && (
+                <>
+                  <Text style={styles.label}>Họ tên</Text>
+                  <TextInput style={styles.input} accessibilityLabel="Họ tên" autoCapitalize="words"
+                    autoComplete="name" autoCorrect={false} editable={!busy}
+                    value={fullName} onChangeText={setFullName}
+                    onSubmitEditing={mode === 'profile' ? submit : undefined} />
+                </>
+              )}
+              {(mode === 'login' || mode === 'signup' || mode === 'forgot') && (
                 <>
                   <Text style={styles.label}>Email</Text>
                   <TextInput style={styles.input} accessibilityLabel="Email" autoCapitalize="none"
@@ -112,7 +130,7 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
                 </>
               )}
               {updated && <Text style={styles.hint}>Đã đổi mật khẩu. Vui lòng đăng xuất để tiếp tục.</Text>}
-              {!updated && mode !== 'forgot' && (
+              {!updated && mode !== 'forgot' && mode !== 'profile' && (
                 <>
                   <Text style={styles.label}>{mode === 'reset' ? 'Mật khẩu mới' : 'Mật khẩu'}</Text>
                   <TextInput style={styles.input} accessibilityLabel="Mật khẩu" secureTextEntry
@@ -138,7 +156,7 @@ export function AuthForm({ reset = false }: { reset?: boolean }) {
               <Pressable accessibilityRole="button" disabled={busy || !supabase} onPress={submit}
                 style={({ pressed }) => [styles.primary, (pressed || busy || !supabase) && styles.dim]}>
                 {busy ? <ActivityIndicator color={colors.background} /> : (
-                  <Text style={styles.action}>{updated ? 'Đăng xuất' : mode === 'forgot' ? 'Gửi mã' : titles[mode]}</Text>
+                  <Text style={styles.action}>{updated ? 'Đăng xuất' : mode === 'forgot' ? 'Gửi mã' : mode === 'profile' ? 'Lưu và tiếp tục' : titles[mode]}</Text>
                 )}
               </Pressable>
               {mode === 'login' && link('forgot', 'Quên mật khẩu?')}

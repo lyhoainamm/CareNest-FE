@@ -30,11 +30,29 @@ test('signup and recovery use distinct verification and resend methods', async (
 test('recovery never opens Home and requires valid password', () => {
   assert.equal(auth.authScreen(true, true), 'reset');
   assert.equal(auth.authScreen(false, true), 'login');
-  assert.equal(auth.authScreen(true, false), 'home');
+  assert.equal(auth.authScreen(true, false, 'An'), 'home');
   assert.ok(auth.validate('reset', '', '1234567', '1234567'));
   assert.ok(auth.validate('reset', '', '12345678', '12345679'));
   assert.equal(auth.validate('reset', '', '12345678', '12345678'), null);
   assert.match(auth.errorMessage({ code: 'otp_expired' }), /hết hạn/);
   assert.match(auth.errorMessage({ code: 'over_email_send_rate_limit' }), /thử lại/);
   assert.match(auth.errorMessage(new TypeError()), /kết nối/);
+});
+
+test('missing full name gates new and restored sessions, except recovery', () => {
+  for (const name of [undefined, null, '', '  ', 123]) {
+    assert.equal(auth.authScreen(true, false, name), 'profile');
+    assert.equal(auth.authScreen(true, true, name), 'reset');
+    assert.equal(auth.authScreen(false, false, name), 'login');
+  }
+  assert.equal(auth.authScreen(true, false, 'Nguyễn An'), 'home');
+});
+
+test('signup and profile completion require a name and share trimmed metadata', () => {
+  const args = ['test@example.invalid', '12345678', '12345678'];
+  assert.match(auth.validate('signup', ...args, '   '), /họ tên/i);
+  assert.match(auth.validate('profile', '', '', '', ''), /họ tên/i);
+  assert.equal(auth.validate('signup', ...args, 'Nguyễn An'), null);
+  assert.equal(auth.validate('profile', '', '', '', 'An'), null);
+  assert.deepEqual(auth.nameMetadata(' Nguyễn An '), { data: { full_name: 'Nguyễn An' } });
 });

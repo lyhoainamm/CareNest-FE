@@ -4,9 +4,14 @@ type Auth = SupabaseClient['auth'];
 export type Flow = 'signup' | 'forgot';
 export const recoveryKey = 'carenest-recovery';
 
-export function authScreen(hasSession: boolean, recovering: boolean) {
+export function nameMetadata(name: string) {
+  return { data: { full_name: name.trim() } };
+}
+
+export function authScreen(hasSession: boolean, recovering: boolean, fullName: unknown) {
   if (!hasSession) return 'login';
-  return recovering ? 'reset' : 'home';
+  if (recovering) return 'reset';
+  return typeof fullName === 'string' && fullName.trim() ? 'home' : 'profile';
 }
 
 export function secondsLeft(sent: number, duration: number, now: number) {
@@ -33,9 +38,13 @@ export async function verifyCode(auth: Auth, flow: Flow, email: string, token: s
   if (!data.session) throw new Error();
 }
 
-export type Mode = 'login' | 'signup' | 'forgot' | 'reset';
+export type Mode = 'login' | 'signup' | 'forgot' | 'reset' | 'profile';
 
-export function validate(mode: Mode, email: string, password: string, confirm: string) {
+export function validate(mode: Mode, email: string, password: string, confirm: string, fullName = '') {
+  if ((mode === 'signup' || mode === 'profile') && !fullName.trim()) {
+    return 'Vui lòng nhập họ tên.';
+  }
+  if (mode === 'profile') return null;
   if (mode !== 'reset' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
     return 'Vui lòng nhập địa chỉ email hợp lệ.';
   }

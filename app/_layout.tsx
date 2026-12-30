@@ -18,7 +18,7 @@ export default function RootLayout() {
       // Recovery also creates a session. Keep it restricted across restarts and refreshes.
       const recovering = !!session && (event === 'PASSWORD_RECOVERY' ||
         SecureStore.getItem(recoveryKey) === '1');
-      setScreen(authScreen(!!session, recovering));
+      setScreen(authScreen(!!session, recovering, session?.user.user_metadata?.full_name));
     });
     const refresh = (state: typeof AppState.currentState) => {
       if (state === 'active') void auth.startAutoRefresh();
@@ -47,6 +47,9 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={screen === 'reset'}>
           <Stack.Screen name="reset" />
+        </Stack.Protected>
+        <Stack.Protected guard={screen === 'profile'}>
+          <Stack.Screen name="complete-profile" />
         </Stack.Protected>
       </Stack>
     </>
